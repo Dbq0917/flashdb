@@ -70,6 +70,14 @@ func (db *FlashDB) buildStringRecord(r *record) error {
 	switch r.getMark() {
 	case StringSet:
 		db.strStore.Insert([]byte(key), member)
+	case StringSetEx:
+		if r.timestamp < uint64(time.Now().Unix()) {
+			db.strStore.Delete([]byte(key))
+			db.exps.HDel(String, key)
+		} else {
+			db.strStore.Insert([]byte(key), member)
+			db.setTTL(String, key, int64(r.timestamp))
+		}
 	case StringRem:
 		db.strStore.Delete([]byte(key))
 		db.exps.HDel(String, key)

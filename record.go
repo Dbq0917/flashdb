@@ -78,6 +78,15 @@ func newRecordWithExpire(key, member []byte, deadline int64, t, mark uint16) *re
 	return newInternal(key, member, nil, state, uint64(deadline))
 }
 
+func newRecordWithValueAndExpire(key, member, value []byte, deadline int64, t, mark uint16) *record {
+	var state uint16 = 0
+	// set type and mark.
+	state = state | (t << 8)
+	state = state | mark
+
+	return newInternal(key, member, value, state, uint64(deadline))
+}
+
 func (e *record) size() uint32 {
 	return entryHeaderSize + e.meta.keySize + e.meta.memberSize + e.meta.valueSize
 }

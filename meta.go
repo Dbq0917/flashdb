@@ -21,6 +21,7 @@ const (
 	StringSet uint16 = iota
 	StringRem
 	StringExpire
+	StringSetEx
 )
 
 // The operations on Hash.

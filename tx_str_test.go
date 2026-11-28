@@ -45,6 +45,93 @@ func TestFlashDB_SetEx(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+
+	if err := db.View(func(tx *Tx) error {
+		val, err := tx.Get("foo")
+		assert.NoError(t, err)
+		assert.Equal(t, "1", val)
+
+		ttl := tx.TTL("foo")
+		assert.True(t, ttl > 0 && ttl <= 993)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFlashDB_SetExReload(t *testing.T) {
+	db := getTestDB()
+	defer os.RemoveAll(tmpDir)
+
+	if err := db.Update(func(tx *Tx) error {
+		return tx.SetEx("foo", "bar", 30)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reloaded := getTestDB()
+	defer reloaded.Close()
+
+	if err := reloaded.View(func(tx *Tx) error {
+		val, err := tx.Get("foo")
+		assert.NoError(t, err)
+		assert.Equal(t, "bar", val)
+
+		ttl := tx.TTL("foo")
+		assert.True(t, ttl > 0 && ttl <= 30)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFlashDB_ExpireKeepsValue(t *testing.T) {
+	db := getTestDB()
+	defer os.RemoveAll(tmpDir)
+
+	if err := db.Update(func(tx *Tx) error {
+		return tx.SetEx("foo", "bar", 30)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Update(func(tx *Tx) error {
+		return tx.Expire("foo", 60)
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := db.View(func(tx *Tx) error {
+		val, err := tx.Get("foo")
+		assert.NoError(t, err)
+		assert.Equal(t, "bar", val)
+
+		ttl := tx.TTL("foo")
+		assert.True(t, ttl > 0 && ttl <= 60)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reloaded := getTestDB()
+	defer reloaded.Close()
+
+	if err := reloaded.View(func(tx *Tx) error {
+		val, err := tx.Get("foo")
+		assert.NoError(t, err)
+		assert.Equal(t, "bar", val)
+
+		ttl := tx.TTL("foo")
+		assert.True(t, ttl > 0 && ttl <= 60)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestFlashDB_Delete(t *testing.T) {

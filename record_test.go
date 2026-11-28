@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/arriqaaq/aol"
 	"github.com/stretchr/testify/assert"
@@ -59,4 +60,20 @@ func TestFlashDB_AOL(t *testing.T) {
 	assert.Equal(t, "key_100", string(lastRecord.meta.key))
 	assert.Equal(t, "member_100", string(lastRecord.meta.member))
 	assert.Equal(t, "value_100", string(lastRecord.meta.value))
+}
+
+func TestRecord_SetEx(t *testing.T) {
+	deadline := time.Now().Unix() + 30
+	r := newRecordWithValueAndExpire([]byte("foo"), []byte("bar"), nil, deadline, StringRecord, StringSetEx)
+
+	data, err := r.encode()
+	assert.NoError(t, err)
+
+	decoded, err := decode(data)
+	assert.NoError(t, err)
+	assert.Equal(t, StringRecord, decoded.getType())
+	assert.Equal(t, StringSetEx, decoded.getMark())
+	assert.Equal(t, "foo", string(decoded.meta.key))
+	assert.Equal(t, "bar", string(decoded.meta.member))
+	assert.Equal(t, uint64(deadline), decoded.timestamp)
 }
